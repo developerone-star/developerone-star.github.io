@@ -105,7 +105,7 @@ main {
   display: flex; gap: 40px;
 }
 .panel {
-  flex: 1; display: flex; flex-direction: column; overflow: hidden;
+  position: relative; flex: 1; display: flex; flex-direction: column; overflow: hidden;
   border-radius: 30px;
   background: linear-gradient(135deg, rgba(14,22,74,.92), rgba(22,58,120,.82));
   backdrop-filter: blur(6px);
@@ -156,6 +156,10 @@ main {
 @keyframes bump { 30% { transform: scale(1.7); filter: brightness(1.6); } }
 
 .unit { flex: none; width: 4.3em; font-size: .8em; font-weight: 500; }
+.row.filler { border-bottom-color: transparent; animation: none; }
+.pages { position: absolute; left: 0; right: 0; bottom: 7px; display: flex; justify-content: center; gap: 10px; }
+.pages i { width: 26px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.25); }
+.pages i.on { background: #fff; }
 .empty { margin: auto; font-size: .8em; opacity: .6; }
 
 /* ── Props ───────────────────────────────────────────────── */

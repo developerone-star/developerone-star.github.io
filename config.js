@@ -15,8 +15,10 @@ window.BOARD_CONFIG = {
   // How often to check the sheet for changes (seconds).
   REFRESH_SECONDS: 5,
 
-  // How many people to show in each panel.
-  TOP_N: 3,
+  // Everyone with a count above 0 is shown. If a panel has more people than
+  // this, it rotates through pages, changing every PAGE_SECONDS.
+  ROWS_PER_PAGE: 4,
+  PAGE_SECONDS: 8,
 
   // Text at the bottom of the screen.
   TAGLINE: "Every Offer and Joining Drives Our Growth",

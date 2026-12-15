@@ -10,7 +10,9 @@ Two tabs, one per panel, each with headers in row 1:
 **Joinings** tab: `Name`, `Team`, `Joinings`
 
 - If a person appears on several rows, their numbers are added together.
-- The board shows the top 3 in each panel; people with 0 are hidden.
+- Everyone with a count above 0 is shown, highest first; people with 0 are hidden.
+- New names appear automatically. If a panel has more than 4 people (`ROWS_PER_PAGE`),
+  it rotates through pages every 8 seconds (`PAGE_SECONDS`).
 
 Then click **Share → General access → Anyone with the link → Viewer**.
 

@@ -1,13 +1,13 @@
 (() => {
   const params = new URLSearchParams(location.search);
   const cfg = Object.assign(
-    { SHEET_URL: "", SHEET_NAME: "", OFFERS_TAB: "", JOININGS_TAB: "", REFRESH_SECONDS: 5, TOP_N: 3, TAGLINE: "" },
+    { SHEET_URL: "", SHEET_NAME: "", OFFERS_TAB: "", JOININGS_TAB: "", REFRESH_SECONDS: 5, ROWS_PER_PAGE: 4, PAGE_SECONDS: 8, TAGLINE: "" },
     window.BOARD_CONFIG || {}
   );
-  // Optional overrides: index.html?sheet=<url or id>&tab=<name>&top=5
+  // Optional overrides: index.html?sheet=<url or id>&tab=<name>&rows=5
   if (params.get("sheet")) cfg.SHEET_URL = params.get("sheet");
   if (params.get("tab")) cfg.SHEET_NAME = params.get("tab");
-  if (params.get("top")) cfg.TOP_N = Number(params.get("top")) || cfg.TOP_N;
+  if (params.get("rows")) cfg.ROWS_PER_PAGE = Number(params.get("rows")) || cfg.ROWS_PER_PAGE;
 
   const DEMO = [
     { name: "Priya", team: "Talent Gladiators", offers: 4, joinings: 0 },
@@ -110,32 +110,32 @@
   }
 
   // ── Rendering ──
-  const last = { offers: "", joinings: "" };
-  const prev = { offers: new Map(), joinings: new Map() };
+  // Everyone with a count above 0 is shown, highest first. If a panel has more
+  // people than fit on one screen, it rotates through pages automatically.
+  const lists = {
+    offers: { field: "offers", unit: "Offers", sig: "", rows: [], page: 0, prev: new Map() },
+    joinings: { field: "joinings", unit: "Joinings", sig: "", rows: [], page: 0, prev: new Map() },
+  };
+  const perPage = () => Math.max(1, cfg.ROWS_PER_PAGE);
+  const pageCount = (L) => Math.max(1, Math.ceil(L.rows.length / perPage()));
 
-  function renderList(id, people, field, unit) {
-    const top = people
-      .filter((p) => p[field] > 0)
-      .sort((a, b) => b[field] - a[field] || a.name.localeCompare(b.name))
-      .slice(0, cfg.TOP_N);
-
-    const sig = JSON.stringify(top.map((p) => [p.name, p.team, p[field]]));
-    if (sig === last[id]) return;
-    const firstPaint = last[id] === "";
-    last[id] = sig;
-
+  function draw(id, changed) {
+    const L = lists[id];
     const ul = $(id);
-    ul.style.fontSize = Math.round(40 * Math.min(1, 3 / Math.max(top.length, 1))) + "px";
+    const pages = pageCount(L);
+    if (L.page >= pages) L.page = 0;
+    const shown = L.rows.slice(L.page * perPage(), (L.page + 1) * perPage());
+    const slots = pages > 1 ? perPage() : Math.max(shown.length, 1);
+
+    ul.style.fontSize = Math.round(40 * Math.min(1, 3 / slots)) + "px";
     ul.textContent = "";
-    if (!top.length) {
+    if (!shown.length) {
       const li = document.createElement("li");
       li.className = "empty";
       li.textContent = "No updates yet";
       ul.appendChild(li);
     }
-    const seen = new Map();
-    top.forEach((p, i) => {
-      const key = (p.name + "|" + p.team).toLowerCase();
+    shown.forEach((p, i) => {
       const li = document.createElement("li");
       li.className = "row";
       li.style.animationDelay = i * 0.08 + "s";
@@ -143,18 +143,59 @@
       li.querySelector("b").textContent = p.name;
       li.querySelector("small").textContent = p.team ? `(${p.team})` : "";
       const num = li.querySelector(".num");
-      num.textContent = p[field];
-      li.querySelector(".unit").textContent = p[field] === 1 ? unit.replace(/s$/, "") : unit;
-      if (!firstPaint && prev[id].get(key) !== p[field]) num.classList.add("bump");
-      seen.set(key, p[field]);
+      num.textContent = p.count;
+      li.querySelector(".unit").textContent = p.count === 1 ? L.unit.replace(/s$/, "") : L.unit;
+      if (changed && changed.has(p.key)) num.classList.add("bump");
       ul.appendChild(li);
     });
-    prev[id] = seen;
+    // Keep the row size steady on a short last page.
+    for (let i = shown.length; shown.length && i < slots; i++) {
+      const li = document.createElement("li");
+      li.className = "row filler";
+      ul.appendChild(li);
+    }
+
+    const dots = ul.parentNode.querySelector(".pages");
+    dots.textContent = "";
+    for (let i = 0; pages > 1 && i < pages; i++) {
+      dots.appendChild(document.createElement("i")).className = i === L.page ? "on" : "";
+    }
   }
 
+  function renderList(id, people) {
+    const L = lists[id];
+    const rows = people
+      .filter((p) => p[L.field] > 0)
+      .map((p) => ({ key: (p.name + "|" + p.team).toLowerCase(), name: p.name, team: p.team, count: p[L.field] }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+
+    const sig = JSON.stringify(rows);
+    if (sig === L.sig) return;
+    const first = L.sig === "";
+    L.sig = sig;
+
+    // Which numbers are new or different since the last read?
+    const changed = new Set(first ? [] : rows.filter((r) => L.prev.get(r.key) !== r.count).map((r) => r.key));
+    L.prev = new Map(rows.map((r) => [r.key, r.count]));
+    L.rows = rows;
+    // Jump to the page holding the first change so the update is seen right away.
+    const at = rows.findIndex((r) => changed.has(r.key));
+    if (at >= 0) L.page = Math.floor(at / perPage());
+    draw(id, changed);
+  }
+
+  setInterval(() => {
+    for (const id in lists) {
+      if (pageCount(lists[id]) > 1) {
+        lists[id].page = (lists[id].page + 1) % pageCount(lists[id]);
+        draw(id);
+      }
+    }
+  }, Math.max(3, cfg.PAGE_SECONDS) * 1000);
+
   function render(people) {
-    renderList("offers", people, "offers", "Offers");
-    renderList("joinings", people, "joinings", "Joinings");
+    renderList("offers", people);
+    renderList("joinings", people);
   }
 
   // ── Main loop ──
