@@ -7,9 +7,10 @@ window.BOARD_CONFIG = {
   // Leave empty to show demo data.
   SHEET_URL: "https://docs.google.com/spreadsheets/d/17xQtBztoMhes8N1_bWFz1-4kgbbkkd945_Zgr9BVLwc/edit?usp=sharing",
 
-  // Tab name inside the spreadsheet. Leave empty to use the first tab.
-  // Ignored if the link above contains "gid=".
-  SHEET_NAME: "",
+  // Tab names inside the spreadsheet, one per panel.
+  // Each tab needs the columns: Name, Team, and Offers (or Joinings).
+  OFFERS_TAB: "Offers",
+  JOININGS_TAB: "Joinings",
 
   // How often to check the sheet for changes (seconds).
   REFRESH_SECONDS: 5,

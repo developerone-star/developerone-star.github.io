@@ -1,7 +1,7 @@
 (() => {
   const params = new URLSearchParams(location.search);
   const cfg = Object.assign(
-    { SHEET_URL: "", SHEET_NAME: "Sheet1", REFRESH_SECONDS: 5, TOP_N: 3, TAGLINE: "" },
+    { SHEET_URL: "", SHEET_NAME: "", OFFERS_TAB: "", JOININGS_TAB: "", REFRESH_SECONDS: 5, TOP_N: 3, TAGLINE: "" },
     window.BOARD_CONFIG || {}
   );
   // Optional overrides: index.html?sheet=<url or id>&tab=<name>&top=5
@@ -61,9 +61,10 @@
   const sheetId = idMatch ? idMatch[1] : cfg.SHEET_URL.trim();
   const gidMatch = /[#&?]gid=(\d+)/.exec(cfg.SHEET_URL);
 
-  function fetchSheet() {
+  let seq = 0;
+  function fetchSheet(tab) {
     return new Promise((resolve, reject) => {
-      const cb = "__board_" + Date.now();
+      const cb = "__board_" + Date.now() + "_" + seq++;
       const s = document.createElement("script");
       const done = (fn, v) => { clearTimeout(timer); delete window[cb]; s.remove(); fn(v); };
       const timer = setTimeout(() => done(reject, new Error("timeout")), 12000);
@@ -72,7 +73,7 @@
           ? done(resolve, res.table)
           : done(reject, new Error("sheet error"));
       s.onerror = () => done(reject, new Error("unreachable"));
-      const which = gidMatch ? `gid=${gidMatch[1]}` : cfg.SHEET_NAME ? `sheet=${encodeURIComponent(cfg.SHEET_NAME)}` : "gid=0";
+      const which = tab ? `sheet=${encodeURIComponent(tab)}` : gidMatch ? `gid=${gidMatch[1]}` : "gid=0";
       s.src =
         `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq` +
         `?tqx=out:json;responseHandler:${cb}&headers=1&${which}&_=${Date.now()}`;
@@ -165,14 +166,17 @@
       return;
     }
     try {
-      render(parseTable(await fetchSheet()));
+      // Two tabs (one per panel) if both are named, otherwise a single combined tab.
+      const tabs = cfg.OFFERS_TAB && cfg.JOININGS_TAB ? [cfg.OFFERS_TAB, cfg.JOININGS_TAB] : [cfg.SHEET_NAME];
+      const tables = await Promise.all(tabs.map(fetchSheet));
+      render(tables.flatMap(parseTable));
       setStatus("", "Live · updated " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
     } catch (e) {
       // Keep showing the last good data; just flag the problem.
       setStatus(
         "warn",
         e.message === "columns"
-          ? "Sheet needs columns: Name, Team, Offers, Joinings"
+          ? "Sheet tabs need columns: Name, Team, and Offers / Joinings"
           : "Can't read the sheet — check it is shared as “Anyone with the link”. Retrying…"
       );
     } finally {

@@ -4,15 +4,11 @@ A TV display showing top "Offers Released" and "Joinings Confirmed", fed live fr
 
 ## 1. Set up the Google Sheet
 
-One row per person, with these headers in row 1:
+Two tabs, one per panel, each with headers in row 1:
 
-| Name   | Team              | Offers | Joinings |
-|--------|-------------------|--------|----------|
-| Priya  | Talent Gladiators | 4      | 0        |
-| Agalya | Talent Gladiators | 2      | 2        |
-| Bikash | Talent Gladiators | 0      | 2        |
+**Offers** tab: `Name`, `Team`, `Offers`
+**Joinings** tab: `Name`, `Team`, `Joinings`
 
-- Column order doesn't matter; headers are matched by name.
 - If a person appears on several rows, their numbers are added together.
 - The board shows the top 3 in each panel; people with 0 are hidden.
 
@@ -20,8 +16,8 @@ Then click **Share → General access → Anyone with the link → Viewer**.
 
 ## 2. Connect it
 
-Open `config.js` and paste the sheet link into `SHEET_URL`. Set `SHEET_NAME` to the tab name
-(or copy the link while that tab is open, so it contains `gid=`).
+Open `config.js`, paste the sheet link into `SHEET_URL`, and set `OFFERS_TAB` / `JOININGS_TAB`
+to the tab names. Spell them exactly as in the sheet: a wrong name silently reads the first tab.
 
 ## 3. Show it on the TV
 
