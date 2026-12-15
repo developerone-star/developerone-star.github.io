@@ -11,8 +11,8 @@ Two tabs, one per panel, each with headers in row 1:
 
 - If a person appears on several rows, their numbers are added together.
 - Everyone with a count above 0 is shown, highest first; people with 0 are hidden.
-- New names appear automatically. If a panel has more than 4 people (`ROWS_PER_PAGE`),
-  it rotates through pages every 8 seconds (`PAGE_SECONDS`).
+- New names appear automatically, all on one screen: rows shrink to fit, and a panel with
+  more than 7 people (`SINGLE_COLUMN_MAX`) splits into two columns.
 
 Then click **Share → General access → Anyone with the link → Viewer**.
 

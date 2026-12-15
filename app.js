@@ -1,13 +1,12 @@
 (() => {
   const params = new URLSearchParams(location.search);
   const cfg = Object.assign(
-    { SHEET_URL: "", SHEET_NAME: "", OFFERS_TAB: "", JOININGS_TAB: "", REFRESH_SECONDS: 5, ROWS_PER_PAGE: 4, PAGE_SECONDS: 8, TAGLINE: "" },
+    { SHEET_URL: "", SHEET_NAME: "", OFFERS_TAB: "", JOININGS_TAB: "", REFRESH_SECONDS: 5, SINGLE_COLUMN_MAX: 7, TAGLINE: "" },
     window.BOARD_CONFIG || {}
   );
-  // Optional overrides: index.html?sheet=<url or id>&tab=<name>&rows=5
+  // Optional overrides: index.html?sheet=<url or id>
   if (params.get("sheet")) cfg.SHEET_URL = params.get("sheet");
   if (params.get("tab")) cfg.SHEET_NAME = params.get("tab");
-  if (params.get("rows")) cfg.ROWS_PER_PAGE = Number(params.get("rows")) || cfg.ROWS_PER_PAGE;
 
   const DEMO = [
     { name: "Priya", team: "Talent Gladiators", offers: 4, joinings: 0 },
@@ -110,56 +109,43 @@
   }
 
   // ── Rendering ──
-  // Everyone with a count above 0 is shown, highest first. If a panel has more
-  // people than fit on one screen, it rotates through pages automatically.
+  // Everyone with a count above 0 is shown at once, highest first. Rows shrink
+  // to fit, and a long list splits into two columns inside the panel.
   const lists = {
-    offers: { field: "offers", unit: "Offers", sig: "", rows: [], page: 0, prev: new Map() },
-    joinings: { field: "joinings", unit: "Joinings", sig: "", rows: [], page: 0, prev: new Map() },
+    offers: { field: "offers", unit: "Offers", sig: "", prev: new Map() },
+    joinings: { field: "joinings", unit: "Joinings", sig: "", prev: new Map() },
   };
-  const perPage = () => Math.max(1, cfg.ROWS_PER_PAGE);
-  const pageCount = (L) => Math.max(1, Math.ceil(L.rows.length / perPage()));
 
-  function draw(id, changed) {
+  function draw(id, rows, changed) {
     const L = lists[id];
     const ul = $(id);
-    const pages = pageCount(L);
-    if (L.page >= pages) L.page = 0;
-    const shown = L.rows.slice(L.page * perPage(), (L.page + 1) * perPage());
-    const slots = pages > 1 ? perPage() : Math.max(shown.length, 1);
+    const cols = rows.length > cfg.SINGLE_COLUMN_MAX ? 2 : 1;
+    const perCol = Math.max(1, Math.ceil(rows.length / cols));
+    const rowH = (ul.clientHeight || 570) / perCol;
 
-    ul.style.fontSize = Math.round(40 * Math.min(1, 3 / slots)) + "px";
+    ul.className = "list" + (cols === 2 ? " two" : "");
+    ul.style.gridTemplateRows = `repeat(${perCol}, 1fr)`;
+    ul.style.fontSize = Math.max(14, Math.floor(Math.min(cols === 2 ? 26 : 44, rowH * 0.36))) + "px";
     ul.textContent = "";
-    if (!shown.length) {
+    if (!rows.length) {
       const li = document.createElement("li");
       li.className = "empty";
       li.textContent = "No updates yet";
       ul.appendChild(li);
     }
-    shown.forEach((p, i) => {
+    rows.forEach((p, i) => {
       const li = document.createElement("li");
-      li.className = "row";
-      li.style.animationDelay = i * 0.08 + "s";
+      li.className = "row" + ((i + 1) % perCol === 0 || i === rows.length - 1 ? " last" : "");
+      li.style.animationDelay = Math.min(i * 0.05, 0.6) + "s";
       li.innerHTML = `<div class="avatar">${AVATAR}</div><div class="who"><b></b><small></small></div><div class="num"></div><div class="unit"></div>`;
       li.querySelector("b").textContent = p.name;
       li.querySelector("small").textContent = p.team ? `(${p.team})` : "";
       const num = li.querySelector(".num");
       num.textContent = p.count;
       li.querySelector(".unit").textContent = p.count === 1 ? L.unit.replace(/s$/, "") : L.unit;
-      if (changed && changed.has(p.key)) num.classList.add("bump");
+      if (changed.has(p.key)) num.classList.add("bump");
       ul.appendChild(li);
     });
-    // Keep the row size steady on a short last page.
-    for (let i = shown.length; shown.length && i < slots; i++) {
-      const li = document.createElement("li");
-      li.className = "row filler";
-      ul.appendChild(li);
-    }
-
-    const dots = ul.parentNode.querySelector(".pages");
-    dots.textContent = "";
-    for (let i = 0; pages > 1 && i < pages; i++) {
-      dots.appendChild(document.createElement("i")).className = i === L.page ? "on" : "";
-    }
   }
 
   function renderList(id, people) {
@@ -177,21 +163,8 @@
     // Which numbers are new or different since the last read?
     const changed = new Set(first ? [] : rows.filter((r) => L.prev.get(r.key) !== r.count).map((r) => r.key));
     L.prev = new Map(rows.map((r) => [r.key, r.count]));
-    L.rows = rows;
-    // Jump to the page holding the first change so the update is seen right away.
-    const at = rows.findIndex((r) => changed.has(r.key));
-    if (at >= 0) L.page = Math.floor(at / perPage());
-    draw(id, changed);
+    draw(id, rows, changed);
   }
-
-  setInterval(() => {
-    for (const id in lists) {
-      if (pageCount(lists[id]) > 1) {
-        lists[id].page = (lists[id].page + 1) % pageCount(lists[id]);
-        draw(id);
-      }
-    }
-  }, Math.max(3, cfg.PAGE_SECONDS) * 1000);
 
   function render(people) {
     renderList("offers", people);
