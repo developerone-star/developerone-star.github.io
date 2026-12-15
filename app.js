@@ -225,4 +225,21 @@
     }
   }
   tick();
+
+  // ── Self-update: reload when a new version of the board is deployed, so the
+  //    TV never needs a manual refresh. (Skipped when opened as a local file.) ──
+  if (location.protocol.startsWith("http")) {
+    let known = null;
+    const check = async () => {
+      try {
+        const res = await fetch("index.html?_=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) return;
+        const text = await res.text();
+        if (known !== null && text !== known) location.reload();
+        known = text;
+      } catch (e) { /* offline: try again next time */ }
+    };
+    check();
+    setInterval(check, 60000);
+  }
 })();
