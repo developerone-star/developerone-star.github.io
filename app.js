@@ -72,7 +72,7 @@
           ? done(resolve, res.table)
           : done(reject, new Error("sheet error"));
       s.onerror = () => done(reject, new Error("unreachable"));
-      const which = gidMatch ? `gid=${gidMatch[1]}` : `sheet=${encodeURIComponent(cfg.SHEET_NAME)}`;
+      const which = gidMatch ? `gid=${gidMatch[1]}` : cfg.SHEET_NAME ? `sheet=${encodeURIComponent(cfg.SHEET_NAME)}` : "gid=0";
       s.src =
         `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq` +
         `?tqx=out:json;responseHandler:${cb}&headers=1&${which}&_=${Date.now()}`;
