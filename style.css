@@ -4,7 +4,7 @@
   --gold: #f7c948;
   --gold-deep: #e9a521;
   --green: #4ade6b;
-  --navy: #070b2a;
+  --navy: #000;
 }
 
 html, body {
@@ -18,10 +18,7 @@ html, body {
 /* ── Full-bleed background ───────────────────────────────── */
 .bg {
   position: fixed; inset: 0; overflow: hidden;
-  background:
-    radial-gradient(ellipse 60% 45% at 50% 0%, #1d2a78 0%, transparent 70%),
-    radial-gradient(ellipse 70% 40% at 50% 105%, #1a2266 0%, transparent 70%),
-    linear-gradient(180deg, #0a0f3a 0%, #070b2a 55%, #04061a 100%);
+  background: #000;
 }
 .beam {
   position: absolute; top: -10vh; width: 46vw; height: 120vh;
